@@ -23,11 +23,10 @@ public class AreaConversionWandItem extends Item {
     public @NotNull InteractionResult useOn(@NotNull UseOnContext context) {
         Level level = context.getLevel();
         if (!level.isClientSide) {
-            System.out.println("FUCK you");
             BlockPos bPos = context.getClickedPos().relative(context.getClickedFace());
             area = new LiveConversionArea(level,
                     bPos.getX(), bPos.getY(), bPos.getZ(),
-                    7, 0.25, 5, true);
+                    50, 0.25, 5, true);
             area.tick();
         }
         return super.useOn(context);
