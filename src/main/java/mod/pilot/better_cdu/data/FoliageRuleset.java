@@ -1,18 +1,31 @@
 package mod.pilot.better_cdu.data;
 
+import mod.pilot.better_cdu.Better_cdu;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Random;
 
 public class FoliageRuleset {
+    public static int FOLIAGE_DENSITY;
+    private static final long MASK = 2097151;
+    public static boolean checkFoliageSeed(int x, int y, int z, long seed){
+        long and = (x & MASK) << 42 | (z & MASK) << 21 | (y & MASK);
+        System.out.println("and is " + and + ", binary[" + Better_cdu.parseLongToBinary(and, true));
+        System.out.println("seed and, " + (seed & and) + ", binary["
+                + Better_cdu.parseLongToBinary((seed & and), true));
+        long val = (seed & and) % 101;
+        System.out.println("round 101: " + val + ", foliage dense: " + FOLIAGE_DENSITY);
+        return (seed & and) % 101 < FOLIAGE_DENSITY;
+    }
+
     public static final int
-            NATIVE_GROUND_STATES = 0,
-            NATIVE_WALL_STATES = 0,
-            NATIVE_CEILING_STATES = 0,
-            NATIVE_WATER_GROUND_STATES = 0,
-            NATIVE_WATER_WALL_STATES = 0,
-            NATIVE_WATER_CEILING_STATES = 0;
+            NATIVE_GROUND_STATES = 2,
+            NATIVE_WALL_STATES = 1,
+            NATIVE_CEILING_STATES = 1,
+            NATIVE_WATER_GROUND_STATES = 2,
+            NATIVE_WATER_WALL_STATES = 1,
+            NATIVE_WATER_CEILING_STATES = 1;
 
     public static final FoliageRuleset DEFAULT_FOLIAGE = new FoliageRuleset(
             NATIVE_GROUND_STATES, NATIVE_WALL_STATES, NATIVE_CEILING_STATES,
@@ -33,8 +46,8 @@ public class FoliageRuleset {
     public final WeightedBlockStateRandomizer WATER_GROUND_STATES, WATER_WALL_STATES, WATER_CEILING_STATES;
     public WeightedBlockStateRandomizer byDirectionAndWater(Direction supportingFace, boolean wet){
         return switch (supportingFace){
-            case DOWN -> wet ? WATER_GROUND_STATES : GROUND_STATES;
-            case UP -> wet ? WATER_CEILING_STATES : CEILING_STATES;
+            case UP -> wet ? WATER_GROUND_STATES : GROUND_STATES;
+            case DOWN -> wet ? WATER_CEILING_STATES : CEILING_STATES;
             default -> wet ? WATER_WALL_STATES : WALL_STATES;
         };
     }
@@ -54,7 +67,7 @@ public class FoliageRuleset {
 
         public BlockState getRandom(){
             if (cursor <= 0) return null;
-            int seed = random.nextInt(cumulativeWeight);
+            int seed = random.nextInt(cumulativeWeight + 1);
             for (int i = 0; i < cursor; i++){
                 seed -= weights[i];
                 if (seed <= 0) return values[i];
@@ -92,7 +105,7 @@ public class FoliageRuleset {
         }
         public void expandArrays(){
             BlockState[] newValues = new BlockState[values.length + 1];
-            int[] newWeights = new int[values.length];
+            int[] newWeights = new int[values.length + 1];
             System.arraycopy(values, 0, newValues, 0, values.length);
             System.arraycopy(weights, 0, newWeights, 0, values.length);
             values = newValues;

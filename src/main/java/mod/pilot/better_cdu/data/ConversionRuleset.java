@@ -49,7 +49,7 @@ public class ConversionRuleset {
                 ResourceLocation rL = ForgeRegistries.BLOCKS.getKey(converted[i].getBlock());
                 if (rL != null) state = rL.toString();
             }
-            builder.append(block).append("\\|").append(state);
+            builder.append(block).append("|").append(state);
         }
         builder.append("]");
         return builder.toString();

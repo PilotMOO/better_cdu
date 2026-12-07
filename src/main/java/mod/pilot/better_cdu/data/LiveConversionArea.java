@@ -184,8 +184,7 @@ public class LiveConversionArea {
                     }
                     //Check if we are within the bounds of the sphere (or if sphere is just disabled) and if the block is convertable
                     // (note that this method merely fills the cache, doesn't actually do any converting)
-                    if (sphereCheck(cX, cY, cZ) &&
-                            isBlockConvertible(toChunkContext(cX), toChunkContext(cY), toChunkContext(cZ))){
+                    if (sphereCheck(cX, cY, cZ) && isBlockConvertible(toChunkContext(cX), toChunkContext(cY), toChunkContext(cZ))){
                         word |= ink; //Write to the active word
                     }
                     //After all of that, increment the ink (E.G. [00...01] to [00...10]) and update the eval count
@@ -310,7 +309,7 @@ public class LiveConversionArea {
     }
     public boolean isBlockConvertible(int relX, int relY, int relZ){
         BlockState bState = activeSection.getBlockState(relX, relY, relZ);
-        if (bState.isAir())return false;
+        if (bState.isAir()) return false;
         else return ConversionConfigParser.DEFAULT_RULESET.hasConvertedForm(bState.getBlock());
     }
     public void convertBlock(int worldX, int worldY, int worldZ){
@@ -319,13 +318,7 @@ public class LiveConversionArea {
                 relZ = toChunkContext(worldZ);
         Block block = activeSection.getBlockState(relX, relY, relZ).getBlock();
         BlockState bState = ConversionConfigParser.DEFAULT_RULESET.getConverted(block);
-        if (bState != null){
-            BlockState oldState = activeSection.getBlockState(relX, relY, relZ);
-            bState = activeSection.setBlockState(relX, relY, relZ, bState);
-            BlockPos bPos = new BlockPos(worldX,worldY,worldZ);
-            level.sendBlockUpdated(bPos, oldState, bState, 0);
-            level.onBlockStateChange(bPos, oldState, bState);
-        }
+        if (bState != null) level.setBlock(new BlockPos(worldX, worldY, worldZ), bState, 2);
     }
 
     public static int toChunkContext(int coordinate){

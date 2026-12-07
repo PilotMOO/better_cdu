@@ -26,7 +26,7 @@ public class AreaConversionWandItem extends Item {
             BlockPos bPos = context.getClickedPos().relative(context.getClickedFace());
             area = new LiveConversionArea(level,
                     bPos.getX(), bPos.getY(), bPos.getZ(),
-                    50, 0.25, 5, true);
+                    5, 1, 5, true);
             area.tick();
         }
         return super.useOn(context);
@@ -34,7 +34,10 @@ public class AreaConversionWandItem extends Item {
 
     @Override
     public void inventoryTick(ItemStack pStack, Level pLevel, Entity pEntity, int pSlotId, boolean pIsSelected) {
+        //ToDo: Test to see if updating the level to a new level would fix the game freezing when you log out and back in
+
         if (!pLevel.isClientSide && area != null && pEntity.tickCount % 80 == 0) {
+            area.level = pLevel;
             if (pEntity instanceof Player player) player.displayClientMessage(Component.literal("TICKING CONVERSION AREA!"), true);
             area.tick();
         }

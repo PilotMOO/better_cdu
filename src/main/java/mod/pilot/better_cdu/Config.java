@@ -20,11 +20,12 @@ public class Config {
     }
     public static class Server {
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> block_cleaning;
+        public final ForgeConfigSpec.ConfigValue<Integer> foliage_seed_density;
 
         public Server(ForgeConfigSpec.Builder builder){
             this.block_cleaning = builder.defineList("Block conversion (key: \"base|converted\")",
                     Lists.newArrayList("minecraft:dirt|minecraft:diamond_block", "minecraft:grass_block|minecraft:gold_block") , o -> o instanceof String);
-
+            this.foliage_seed_density = builder.defineInRange("How dense foliage can generate", 80, 0, 100);
         }
     }
 
