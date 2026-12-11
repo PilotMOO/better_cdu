@@ -56,11 +56,15 @@ public class Better_cdu {
         context.registerConfig(ModConfig.Type.SERVER, Config.SERVER_SPEC, "converting_blocks.toml");
         Config.loadConfig(Config.SERVER_SPEC, FMLPaths.CONFIGDIR.get().resolve("converting_blocks.toml").toString());
 
+        //Setting up the default ruleset-- this will be removed and reworked into its own dedicated event
         ConversionConfigParser.DEFAULT_RULESET = ConversionConfigParser.parseAllFromStringList(Config.SERVER.block_cleaning.get(),
                 "DEFAULT");
         System.out.println("PARSED: "+ ConversionConfigParser.DEFAULT_RULESET);
+
+        //Setting density from config... may also be moved.
         FoliageRuleset.FOLIAGE_DENSITY = Config.SERVER.foliage_seed_density.get();
 
+        //Setting default foliage. Will also, also be moved to its own dedicated event.
         FoliageRuleset.DEFAULT_FOLIAGE.GROUND_STATES.add(Blocks.ACACIA_PRESSURE_PLATE.defaultBlockState(), 20);
         FoliageRuleset.DEFAULT_FOLIAGE.GROUND_STATES.add(Blocks.WARPED_PRESSURE_PLATE.defaultBlockState(), 1);
 
