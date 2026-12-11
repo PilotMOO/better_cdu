@@ -10,6 +10,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.dimension.DimensionType;
 
+import javax.annotation.Nullable;
+import java.util.Arrays;
+
 import static mod.pilot.better_cdu.Better_cdu.parseLongToBinary;
 
 public class LiveConversionArea {
@@ -103,6 +106,62 @@ public class LiveConversionArea {
     public Level level;
     public LevelChunk activeChunk;
     public LevelChunkSection activeSection;
+    public void replaceLevel(Level newLevel){
+        this.level = newLevel;
+        this.random = level.random;
+        DimensionType dimT = level.dimensionType();
+        minWorld = dimT.minY();
+        maxWorld = dimT.height() + minWorld;
+        Arrays.fill(chunkArray, null);
+    }
+    public void adjustBounds(int x, int y, int z, int radiusX, int radiusY, int radiusZ,
+                             boolean alsoReplaceLevel, @Nullable Level level){
+        int oldX = this.x, oldY = this.y, oldZ = this.z;
+        if (oldX == x && oldY == y && oldZ == z) return;
+        this.x = x; this.y = y; this.z = z;
+
+        if (alsoReplaceLevel) replaceLevel(level);
+
+        this.sphere = false;
+
+        int minorX = x - radiusX, minorZ = z - radiusZ;
+        int majorX = x + radiusX, majorZ = z + radiusZ;
+        this.minorX = minorX; this.minorY = clampWorldY(y - radiusY); this.minorZ = minorZ;
+        minorX >>= 4; minorZ >>= 4;
+        majorX >>= 4; majorZ >>= 4;
+        int diffX = (majorX - minorX) + 1, diffZ = (majorZ - minorZ) + 1;
+        chunkArray = new LevelChunk[diffX * diffZ];
+        chunkCountZ = diffZ;
+
+        int diameterX = (radiusX * 2) + 1,
+                diameterY = (radiusY * 2) + 1,
+                diameterZ = (radiusZ * 2) + 1;
+        booleanCache = new long[((diameterX * diameterY * diameterZ) / 64) + 1];
+        preEval = true;
+    }
+    public void adjustBounds(int x, int y, int z, int radius, boolean sphere,
+                             boolean alsoReplaceLevel, @Nullable Level level){
+        int oldX = this.x, oldY = this.y, oldZ = this.z;
+        if (oldX == x && oldY == y && oldZ == z) return;
+        this.x = x; this.y = y; this.z = z;
+
+        if (alsoReplaceLevel) replaceLevel(level);
+
+        this.sphere = sphere;
+
+        int minorX = x - radiusX, minorZ = z - radiusZ;
+        int majorX = x + radiusX, majorZ = z + radiusZ;
+        this.minorX = minorX; this.minorY = clampWorldY(y - radiusY); this.minorZ = minorZ;
+        minorX >>= 4; minorZ >>= 4;
+        majorX >>= 4; majorZ >>= 4;
+        int diffX = (majorX - minorX) + 1, diffZ = (majorZ - minorZ) + 1;
+        chunkArray = new LevelChunk[diffX * diffZ];
+        chunkCountZ = diffZ;
+
+        int diameter = (radius * 2) + 1;
+        booleanCache = new long[((diameter * diameter * diameter) / 64) + 1];
+        preEval = true;
+    }
 
     public int chunkCountZ;
     public LevelChunk[] chunkArray;
@@ -124,9 +183,11 @@ public class LiveConversionArea {
 
     public void tick(){
         if (preEval) evaluateStatusOfAll();
-        //We don't want to refresh the cache every cycle because that defeats the point, so we only refresh it every N cycles
-        if (evalCycle++ == evalAt) evalCycle = 0;
-        convertCycle();
+        else {
+            //We don't want to refresh the cache every cycle because that defeats the point, so we only refresh it every N cycles
+            if (evalCycle++ == evalAt) evalCycle = 0;
+            convertCycle();
+        }
     }
 
     public void evaluateStatusOfAll() {
@@ -192,7 +253,6 @@ public class LiveConversionArea {
                     evalCount++;
                 }
             }
-
         }
 
         //Finally, write the last word (the nested method only writes when it moves to the next word,
@@ -318,7 +378,12 @@ public class LiveConversionArea {
                 relZ = toChunkContext(worldZ);
         Block block = activeSection.getBlockState(relX, relY, relZ).getBlock();
         BlockState bState = ConversionConfigParser.DEFAULT_RULESET.getConverted(block);
-        if (bState != null) level.setBlock(new BlockPos(worldX, worldY, worldZ), bState, 2);
+        if (bState != null) {
+            BlockPos pos;
+            level.setBlock(pos = new BlockPos(worldX, worldY, worldZ), bState, 3);
+            level.setBlocksDirty(pos, bState, bState);
+            //level.markAndNotifyBlock(temp, activeChunk, bState, bState, 3, 0);
+        }
     }
 
     public static int toChunkContext(int coordinate){

@@ -26,7 +26,7 @@ public class AreaFoliageWand extends Item {
             BlockPos bPos = context.getClickedPos().relative(context.getClickedFace());
             area = new LiveFoliageArea(level,
                     bPos.getX(), bPos.getY(), bPos.getZ(),
-                    6, 1d, 5, true);
+                    10, 1, 5, true);
             area.tick();
         }
         return super.useOn(context);
@@ -34,8 +34,8 @@ public class AreaFoliageWand extends Item {
 
     @Override
     public void inventoryTick(ItemStack pStack, Level pLevel, Entity pEntity, int pSlotId, boolean pIsSelected) {
-        if (!pLevel.isClientSide && area != null && pEntity.tickCount % 200 == 0) {
-            area.level = pLevel;
+        if (!pLevel.isClientSide && area != null && pEntity.tickCount % 80 == 0) {
+            area.replaceLevel(pLevel, true);
             if (pEntity instanceof Player player) player.displayClientMessage(Component.literal("TICKING FOLIAGE AREA!"), true);
             area.tick();
         }

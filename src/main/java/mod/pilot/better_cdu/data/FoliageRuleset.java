@@ -8,15 +8,10 @@ import java.util.Random;
 
 public class FoliageRuleset {
     public static int FOLIAGE_DENSITY;
-    private static final long MASK = 2097151;
     public static boolean checkFoliageSeed(int x, int y, int z, long seed){
-        long and = (x & MASK) << 42 | (z & MASK) << 21 | (y & MASK);
-        System.out.println("and is " + and + ", binary[" + Better_cdu.parseLongToBinary(and, true));
-        System.out.println("seed and, " + (seed & and) + ", binary["
-                + Better_cdu.parseLongToBinary((seed & and), true));
-        long val = (seed & and) % 101;
-        System.out.println("round 101: " + val + ", foliage dense: " + FOLIAGE_DENSITY);
-        return (seed & and) % 101 < FOLIAGE_DENSITY;
+        long x1 = x, y1 = y, z1 = z;
+        long and = (x1*x1 + y1*y1 + z1*z1) & (seed);
+        return and % 101 <= FOLIAGE_DENSITY;
     }
 
     public static final int

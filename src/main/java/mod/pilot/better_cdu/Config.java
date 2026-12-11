@@ -23,8 +23,8 @@ public class Config {
         public final ForgeConfigSpec.ConfigValue<Integer> foliage_seed_density;
 
         public Server(ForgeConfigSpec.Builder builder){
-            this.block_cleaning = builder.defineList("Block conversion (key: \"base|converted\")",
-                    Lists.newArrayList("minecraft:dirt|minecraft:diamond_block", "minecraft:grass_block|minecraft:gold_block") , o -> o instanceof String);
+            this.block_cleaning = builder.defineList("Block conversion",
+                    Lists.newArrayList("(minecraft:dirt, minecraft:stone)|minecraft:diamond_block", "#minecraft:logs|minecraft:birch_log", "minecraft:grass_block|minecraft:gold_block") , o -> o instanceof String);
             this.foliage_seed_density = builder.defineInRange("How dense foliage can generate", 80, 0, 100);
         }
     }

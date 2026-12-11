@@ -5,7 +5,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.ChunkStatus;
@@ -13,12 +12,11 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.material.Fluids;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+
+import javax.annotation.Nullable;
+import java.util.Arrays;
 
 public class LiveFoliageArea {
-    private static final Logger log = LoggerFactory.getLogger(LiveFoliageArea.class);
-
     public LiveFoliageArea(Level level, int x, int y, int z,
                            int radius, double chance, int reeval,
                            boolean sphere){
@@ -26,7 +24,6 @@ public class LiveFoliageArea {
         MinecraftServer MC = level.getServer();
         if (MC != null) this.seed = MC.getWorldData().worldGenOptions().seed();
         else seed = -1;
-        System.out.println("Seed is " + seed);
         //maxWorld has +minWorld because dimT.height is zero-context
         // so if the minY is a negative value, it is equal to maxY - minY
         // (E.G. maxY for overworld is 320 but dimT.height() = 384
@@ -68,7 +65,6 @@ public class LiveFoliageArea {
         MinecraftServer MC = level.getServer();
         if (MC != null) this.seed = MC.getWorldData().worldGenOptions().seed();
         else seed = -1;
-        System.out.println("Seed is " + seed);
         //maxWorld has +minWorld because dimT.height is zero-context
         // so if the minY is a negative value, it is equal to maxY - minY
         // (E.G. maxY for overworld is 320 but dimT.height() = 384
@@ -119,6 +115,65 @@ public class LiveFoliageArea {
     public int activeSectionIndex;
     public LevelChunkSection activeSection;
     public long seed;
+    public void replaceLevel(Level newLevel, boolean alsoResetSeed){
+        this.level = newLevel;
+        this.random = level.random;
+        DimensionType dimT = level.dimensionType();
+        minWorld = dimT.minY();
+        maxWorld = dimT.height() + minWorld;
+        Arrays.fill(chunkArray, null);
+
+        MinecraftServer MC = level.getServer();
+        if (alsoResetSeed && MC != null) this.seed = MC.getWorldData().worldGenOptions().seed();
+    }
+    public void adjustBounds(int x, int y, int z, int radiusX, int radiusY, int radiusZ,
+                             boolean alsoReplaceLevel, boolean replaceSeed, @Nullable Level level){
+        int oldX = this.x, oldY = this.y, oldZ = this.z;
+        if (oldX == x && oldY == y && oldZ == z) return;
+        this.x = x; this.y = y; this.z = z;
+
+        if (alsoReplaceLevel) replaceLevel(level, replaceSeed);
+
+        this.sphere = false;
+
+        int minorX = x - radiusX, minorZ = z - radiusZ;
+        int majorX = x + radiusX, majorZ = z + radiusZ;
+        this.minorX = minorX; this.minorY = clampWorldY(y - radiusY); this.minorZ = minorZ;
+        minorX >>= 4; minorZ >>= 4;
+        majorX >>= 4; majorZ >>= 4;
+        int diffX = (majorX - minorX) + 1, diffZ = (majorZ - minorZ) + 1;
+        chunkArray = new LevelChunk[diffX * diffZ];
+        chunkCountZ = diffZ;
+
+        int diameterX = (radiusX * 2) + 1,
+                diameterY = (radiusY * 2) + 1,
+                diameterZ = (radiusZ * 2) + 1;
+        booleanCache = new long[((diameterX * diameterY * diameterZ) / 64) + 1];
+        preEval = true;
+    }
+    public void adjustBounds(int x, int y, int z, int radius, boolean sphere,
+                             boolean alsoReplaceLevel, boolean replaceSeed, @Nullable Level level){
+        int oldX = this.x, oldY = this.y, oldZ = this.z;
+        if (oldX == x && oldY == y && oldZ == z) return;
+        this.x = x; this.y = y; this.z = z;
+
+        if (alsoReplaceLevel) replaceLevel(level, replaceSeed);
+
+        this.sphere = sphere;
+
+        int minorX = x - radiusX, minorZ = z - radiusZ;
+        int majorX = x + radiusX, majorZ = z + radiusZ;
+        this.minorX = minorX; this.minorY = clampWorldY(y - radiusY); this.minorZ = minorZ;
+        minorX >>= 4; minorZ >>= 4;
+        majorX >>= 4; majorZ >>= 4;
+        int diffX = (majorX - minorX) + 1, diffZ = (majorZ - minorZ) + 1;
+        chunkArray = new LevelChunk[diffX * diffZ];
+        chunkCountZ = diffZ;
+
+        int diameter = (radius * 2) + 1;
+        booleanCache = new long[((diameter * diameter * diameter) / 64) + 1];
+        preEval = true;
+    }
 
     public int chunkCountZ;
     public LevelChunk[] chunkArray;
@@ -140,9 +195,11 @@ public class LiveFoliageArea {
 
     public void tick(){
         if (preEval) evaluateStatusOfAll();
-        //We don't want to refresh the cache every cycle because that defeats the point, so we only refresh it every N cycles
-        if (evalCycle++ == evalAt) evalCycle = 0;
-        convertCycle();
+        else {
+            //We don't want to refresh the cache every cycle because that defeats the point, so we only refresh it every N cycles
+            if (evalCycle++ == evalAt) evalCycle = 0;
+            convertCycle();
+        }
     }
 
     public void evaluateStatusOfAll() {
@@ -295,8 +352,12 @@ public class LiveFoliageArea {
                         //(Random chance check is NOT merged with the bit check
                         // because we don't want to reeval this block
                         // if it doesn't get converted just because of random chance)
-                        //ToDo: why the fuck does sometimes the random chance just fuck up everything??
                         if (chance == 1 || random.nextDouble() <= chance){
+                            int sectionX = toChunkContext(cX),
+                                    sectionY = toChunkContext(cY),
+                                    sectionZ = toChunkContext(cZ);
+                            BlockState cBState = activeSection.getBlockState(sectionX, sectionY, sectionZ);
+                            if (!cBState.canBeReplaced()) continue;
                             //Figure out which supporting face, if any, the foliage will attach to
                             Direction supportingFace = null;
                             if (validateSupportingFace(mBPos.set(cX, cY - 1, cZ), Direction.UP))
@@ -313,10 +374,7 @@ public class LiveFoliageArea {
                                 supportingFace = Direction.WEST;
                             //mBPos.set(minorX, minorY, minorZ);
                             if (supportingFace != null) {
-                                int sectionX = toChunkContext(cX),
-                                        sectionY = toChunkContext(cY),
-                                        sectionZ = toChunkContext(cZ);
-                                tryPlace(activeSection.getBlockState(sectionX, sectionY, sectionZ),
+                                tryPlace(cBState,
                                         mBPos, supportingFace,
                                         sectionX, sectionY, sectionZ);
                             }
@@ -391,7 +449,9 @@ public class LiveFoliageArea {
 
             //I would've preferred to handle it by manually setting and replacing blocks,
             // but it didn't want to sync with clients so whatever, this'll work I guess...
-            level.setBlock(supportingBPos.relative(supportingFace), newState, 3);
+            BlockPos pos;
+            level.setBlock(pos = supportingBPos.relative(supportingFace), newState, 3);
+            level.setBlocksDirty(pos, newState, newState);
         }
     }
 
