@@ -1,5 +1,6 @@
 package mod.pilot.better_cdu.testing;
 
+import mod.pilot.better_cdu.data.ConversionRuleset;
 import mod.pilot.better_cdu.data.LiveConversionArea;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
@@ -20,6 +21,7 @@ public class SingleConversionWandItem extends Item {
             System.out.println("FUCK you");
             BlockPos bPos = context.getClickedPos();
             LiveConversionArea area = new LiveConversionArea(level,
+                    ConversionRuleset.Manager.find("server_config"),
                     bPos.getX(), bPos.getY(), bPos.getZ(),
                     1, 1d, -1, false);
             area.tick();

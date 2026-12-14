@@ -1,0 +1,13 @@
+{
+  "ruleset": "server_config",
+  "values": [
+    {
+      "converted": "minecraft:end_stone",
+      "blocks": ["minecraft:grass_block", "minecraft:dirt", "minecraft:sand"]
+    },
+    {
+      "converted": "minecraft:diamond_block",
+      "blocks": ["#minecraft:logs"]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 package mod.pilot.better_cdu.testing;
 
+import mod.pilot.better_cdu.data.ConversionRuleset;
 import mod.pilot.better_cdu.data.LiveConversionArea;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -24,10 +25,13 @@ public class AreaConversionWandItem extends Item {
         Level level = context.getLevel();
         if (!level.isClientSide) {
             BlockPos bPos = context.getClickedPos().relative(context.getClickedFace());
+            ConversionRuleset ruleset = null;
             area = new LiveConversionArea(level,
+                    ruleset = ConversionRuleset.Manager.find("server_config"),
                     bPos.getX(), bPos.getY(), bPos.getZ(),
                     5, 1, 5, true);
             area.tick();
+            System.out.println("Shit the fuck up " + ruleset);
         }
         return super.useOn(context);
     }

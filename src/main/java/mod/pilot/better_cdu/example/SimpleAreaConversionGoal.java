@@ -1,5 +1,6 @@
 package mod.pilot.better_cdu.example;
 
+import mod.pilot.better_cdu.data.ConversionRuleset;
 import mod.pilot.better_cdu.data.LiveConversionArea;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -14,37 +15,37 @@ public class SimpleAreaConversionGoal extends Goal {
 
     public int delay;
 
-    public static SimpleAreaConversionGoal sphere(Entity e, int delay, int x, int y, int z, int radius, double chance, int reeval){
-        return new SimpleAreaConversionGoal(e, delay, x, y, z, radius, chance, reeval, true);
+    public static SimpleAreaConversionGoal sphere(Entity e, ConversionRuleset ruleset, int delay, int x, int y, int z, int radius, double chance, int reeval){
+        return new SimpleAreaConversionGoal(e, ruleset, delay, x, y, z, radius, chance, reeval, true);
     }
-    public static SimpleAreaConversionGoal sphere(Entity e, int delay, int radius, double chance, int reeval){
+    public static SimpleAreaConversionGoal sphere(Entity e, ConversionRuleset ruleset, int delay, int radius, double chance, int reeval){
         Vec3 pos = e.position();
-        return new SimpleAreaConversionGoal(e, delay, (int)pos.x, (int)pos.y, (int)pos.z, radius, chance, reeval, true);
+        return new SimpleAreaConversionGoal(e, ruleset, delay, (int)pos.x, (int)pos.y, (int)pos.z, radius, chance, reeval, true);
     }
-    public static SimpleAreaConversionGoal square(Entity e, int delay, int x, int y, int z, int radius, double chance, int reeval){
-        return new SimpleAreaConversionGoal(e, delay, x, y, z, radius, chance, reeval, false);
+    public static SimpleAreaConversionGoal square(Entity e, ConversionRuleset ruleset, int delay, int x, int y, int z, int radius, double chance, int reeval){
+        return new SimpleAreaConversionGoal(e, ruleset, delay, x, y, z, radius, chance, reeval, false);
     }
-    public static SimpleAreaConversionGoal square(Entity e, int delay, int radius, double chance, int reeval){
+    public static SimpleAreaConversionGoal square(Entity e, ConversionRuleset ruleset, int delay, int radius, double chance, int reeval){
         Vec3 pos = e.position();
-        return new SimpleAreaConversionGoal(e, delay, (int)pos.x, (int)pos.y, (int)pos.z, radius, chance, reeval, false);
+        return new SimpleAreaConversionGoal(e, ruleset, delay, (int)pos.x, (int)pos.y, (int)pos.z, radius, chance, reeval, false);
     }
-    public static SimpleAreaConversionGoal rectangle(Entity e, int delay, int x, int y, int z, int radius, double chance, int reeval){
-        return new SimpleAreaConversionGoal(e, delay, x, y, z, radius, chance, reeval, false);
+    public static SimpleAreaConversionGoal rectangle(Entity e, ConversionRuleset ruleset, int delay, int x, int y, int z, int radius, double chance, int reeval){
+        return new SimpleAreaConversionGoal(e, ruleset, delay, x, y, z, radius, chance, reeval, false);
     }
-    public static SimpleAreaConversionGoal rectangle(Entity e, int delay, int radiusX, int radiusY, int radiusZ, double chance, int reeval){
+    public static SimpleAreaConversionGoal rectangle(Entity e, ConversionRuleset ruleset, int delay, int radiusX, int radiusY, int radiusZ, double chance, int reeval){
         Vec3 pos = e.position();
-        return new SimpleAreaConversionGoal(e, delay, (int)pos.x, (int)pos.y, (int)pos.z, radiusX, radiusY, radiusZ, chance, reeval);
+        return new SimpleAreaConversionGoal(e, ruleset, delay, (int)pos.x, (int)pos.y, (int)pos.z, radiusX, radiusY, radiusZ, chance, reeval);
     }
 
-    private SimpleAreaConversionGoal(Entity e, int delay, int x, int y, int z, int radius, double chance, int reeval, boolean sphere){
+    private SimpleAreaConversionGoal(Entity e, ConversionRuleset ruleset, int delay, int x, int y, int z, int radius, double chance, int reeval, boolean sphere){
         owner = e;
         this.delay = delay;
-        area = new LiveConversionArea(e.level(), x, y, z, radius, chance, reeval, sphere);
+        area = new LiveConversionArea(e.level(), ruleset, x, y, z, radius, chance, reeval, sphere);
     }
-    private SimpleAreaConversionGoal(Entity e, int delay, int x, int y, int z, int radiusX, int radiusY, int radiusZ, double chance, int reeval){
+    private SimpleAreaConversionGoal(Entity e, ConversionRuleset ruleset, int delay, int x, int y, int z, int radiusX, int radiusY, int radiusZ, double chance, int reeval){
         owner = e;
         this.delay = delay;
-        area = new LiveConversionArea(e.level(), x, y, z, radiusX, radiusY, radiusZ, chance, reeval);
+        area = new LiveConversionArea(e.level(), ruleset, x, y, z, radiusX, radiusY, radiusZ, chance, reeval);
     }
 
     @Override

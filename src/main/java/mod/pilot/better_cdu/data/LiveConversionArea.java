@@ -16,7 +16,7 @@ import java.util.Arrays;
 import static mod.pilot.better_cdu.Better_cdu.parseLongToBinary;
 
 public class LiveConversionArea {
-    public LiveConversionArea(Level level, int x, int y, int z,
+    public LiveConversionArea(Level level, ConversionRuleset ruleset, int x, int y, int z,
                               int radius, double chance, int reeval,
                               boolean sphere){
         this.level = level; this.random = level.random; //Set level variables
@@ -37,6 +37,8 @@ public class LiveConversionArea {
         // so we can choose if it creates a sphere or not
         this.sphere = sphere;
 
+        this.ruleset = ruleset;
+
         //Computing the "minor" and "major" coordinates
         int minorX = x - radiusX, minorZ = z - radiusZ;
         int majorX = x + radiusX, majorZ = z + radiusZ;
@@ -54,7 +56,7 @@ public class LiveConversionArea {
         booleanCache = new long[((diameter * diameter * diameter) / 64) + 1];
         preEval = true; //Set the preEval flag so we can properly fill the cache first cycle
     }
-    public LiveConversionArea(Level level, int x, int y, int z,
+    public LiveConversionArea(Level level, ConversionRuleset ruleset, int x, int y, int z,
                               int radiusX, int radiusY, int radiusZ,
                               double chance, int reeval){
         this.level = level; random = level.random; //Set level variables
@@ -75,6 +77,8 @@ public class LiveConversionArea {
         // (or oval) because idfk how to program that.
         this.sphere = false;
 
+        this.ruleset = ruleset;
+
         //Computing the "minor" and "major" coordinates
         int minorX = x - radiusX, minorZ = z - radiusZ;
         int majorX = x + radiusX, majorZ = z + radiusZ;
@@ -94,6 +98,7 @@ public class LiveConversionArea {
         booleanCache = new long[((diameterX * diameterY * diameterZ) / 64) + 1];
         preEval = true; //Set the preEval flag so we can properly fill the cache first cycle
     }
+
     public int x, y, z;
     public int minorX, minorY, minorZ;
     public int radiusX, radiusY, radiusZ;
@@ -102,6 +107,8 @@ public class LiveConversionArea {
     public boolean sphere;
 
     public RandomSource random;
+
+    public ConversionRuleset ruleset;
 
     public Level level;
     public LevelChunk activeChunk;
@@ -370,14 +377,14 @@ public class LiveConversionArea {
     public boolean isBlockConvertible(int relX, int relY, int relZ){
         BlockState bState = activeSection.getBlockState(relX, relY, relZ);
         if (bState.isAir()) return false;
-        else return ConversionConfigParser.DEFAULT_RULESET.hasConvertedForm(bState.getBlock());
+        else return ruleset.hasConvertedForm(bState.getBlock());
     }
     public void convertBlock(int worldX, int worldY, int worldZ){
         int relX = toChunkContext(worldX),
                 relY = toChunkContext(worldY),
                 relZ = toChunkContext(worldZ);
         Block block = activeSection.getBlockState(relX, relY, relZ).getBlock();
-        BlockState bState = ConversionConfigParser.DEFAULT_RULESET.getConverted(block);
+        BlockState bState = ruleset.getConverted(block);
         if (bState != null) {
             BlockPos pos;
             level.setBlock(pos = new BlockPos(worldX, worldY, worldZ), bState, 3);

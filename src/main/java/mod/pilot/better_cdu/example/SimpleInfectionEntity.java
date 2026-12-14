@@ -1,5 +1,7 @@
 package mod.pilot.better_cdu.example;
 
+import mod.pilot.better_cdu.data.ConversionRuleset;
+import mod.pilot.better_cdu.data.FoliageRuleset;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -28,10 +30,10 @@ public class SimpleInfectionEntity extends Mob {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(1, cArea = SimpleAreaConversionGoal.sphere(
-                this, 100, 5, 0.1d, 10
+                this, ConversionRuleset.Manager.find("server_config"), 100, 5, 0.1d, 10
         ));
         goalSelector.addGoal(1, fArea = SimpleFoliageGoal.square(
-                this, 150, 6, 0.1d, 10
+                this, FoliageRuleset.DEFAULT_FOLIAGE, 150, 6, 0.1d, 10
         ));
     }
 

@@ -17,7 +17,7 @@ import javax.annotation.Nullable;
 import java.util.Arrays;
 
 public class LiveFoliageArea {
-    public LiveFoliageArea(Level level, int x, int y, int z,
+    public LiveFoliageArea(Level level, FoliageRuleset ruleset, int x, int y, int z,
                            int radius, double chance, int reeval,
                            boolean sphere){
         this.level = level; this.random = level.random; //Set level variables
@@ -40,6 +40,7 @@ public class LiveFoliageArea {
         //This constructor only accepts ONE argument for the size of the area (for all three axis),
         // so we can choose if it creates a sphere or not
         this.sphere = sphere;
+        this.ruleset = ruleset;
 
         //Computing the "minor" and "major" coordinates
         int minorX = x - radiusX, minorZ = z - radiusZ;
@@ -58,7 +59,7 @@ public class LiveFoliageArea {
         booleanCache = new long[((diameter * diameter * diameter) / 64) + 1];
         preEval = true; //Set the preEval flag so we can properly fill the cache first cycle
     }
-    public LiveFoliageArea(Level level, int x, int y, int z,
+    public LiveFoliageArea(Level level, FoliageRuleset ruleset, int x, int y, int z,
                               int radiusX, int radiusY, int radiusZ,
                               double chance, int reeval){
         this.level = level; random = level.random; //Set level variables
@@ -81,6 +82,7 @@ public class LiveFoliageArea {
         //Because this constructor allows different axis sizes for [X,Y,Z], we can NOT set the conversion area to a sphere
         // (or oval) because idfk how to program that.
         this.sphere = false;
+        this.ruleset = ruleset;
 
         //Computing the "minor" and "major" coordinates
         int minorX = x - radiusX, minorZ = z - radiusZ;
@@ -107,6 +109,8 @@ public class LiveFoliageArea {
     public double chance;
 
     public boolean sphere;
+
+    public FoliageRuleset ruleset;
 
     public RandomSource random;
 
@@ -428,7 +432,7 @@ public class LiveFoliageArea {
                          int relX, int relY, int relZ){
         boolean water = oldState.getFluidState().is(Fluids.WATER);
         FoliageRuleset.WeightedBlockStateRandomizer randomizer =
-                FoliageRuleset.DEFAULT_FOLIAGE.byDirectionAndWater(supportingFace, water);
+                ruleset.byDirectionAndWater(supportingFace, water);
         if (randomizer.isEmpty() || !validateSupportingFace(supportingBPos, supportingFace)) return;
 
         BlockState newState = randomizer.getRandom();

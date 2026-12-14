@@ -1,19 +1,19 @@
 package mod.pilot.better_cdu;
 
-import mod.pilot.better_cdu.data.ConversionConfigParser;
+import mod.pilot.better_cdu.data.ConversionJsonReloadListener;
+import mod.pilot.better_cdu.data.ConversionRuleset;
 import mod.pilot.better_cdu.data.FoliageRuleset;
-import mod.pilot.better_cdu.example.EmptyModel;
 import mod.pilot.better_cdu.example.EmptyRenderer;
 import mod.pilot.better_cdu.testing.AreaConversionWandItem;
 import mod.pilot.better_cdu.testing.AreaFoliageWand;
 import mod.pilot.better_cdu.example.SimpleInfectionEntity;
 import mod.pilot.better_cdu.testing.SingleConversionWandItem;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -57,9 +57,9 @@ public class Better_cdu {
         Config.loadConfig(Config.SERVER_SPEC, FMLPaths.CONFIGDIR.get().resolve("converting_blocks.toml").toString());
 
         //Setting up the default ruleset-- this will be removed and reworked into its own dedicated event
-        ConversionConfigParser.DEFAULT_RULESET = ConversionConfigParser.parseAllFromStringList(Config.SERVER.block_cleaning.get(),
-                "DEFAULT");
-        System.out.println("PARSED: "+ ConversionConfigParser.DEFAULT_RULESET);
+        ConversionRuleset.Manager.add(ConversionRuleset.parseAllFromStringList(
+                Config.SERVER.block_cleaning.get(), "server_config"));
+        System.out.println("PARSED: "+ ConversionRuleset.Manager.find("server_config"));
 
         //Setting density from config... may also be moved.
         FoliageRuleset.FOLIAGE_DENSITY = Config.SERVER.foliage_seed_density.get();
@@ -97,7 +97,7 @@ public class Better_cdu {
     public static void registerAttributes(EntityAttributeCreationEvent event){
         event.put(INFECTION_ENTITY.get(), SimpleInfectionEntity.createAttributes().build());
     }
-    @SubscribeEvent
+
     public static void onClientSetup(FMLClientSetupEvent event) {
         EntityRenderers.register(INFECTION_ENTITY.get(), EmptyRenderer::new);
     }

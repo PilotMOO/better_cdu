@@ -1,5 +1,6 @@
 package mod.pilot.better_cdu.testing;
 
+import mod.pilot.better_cdu.data.FoliageRuleset;
 import mod.pilot.better_cdu.data.LiveFoliageArea;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -25,6 +26,7 @@ public class AreaFoliageWand extends Item {
         if (!level.isClientSide) {
             BlockPos bPos = context.getClickedPos().relative(context.getClickedFace());
             area = new LiveFoliageArea(level,
+                    FoliageRuleset.DEFAULT_FOLIAGE,
                     bPos.getX(), bPos.getY(), bPos.getZ(),
                     10, 1, 5, true);
             area.tick();

@@ -1,5 +1,6 @@
 package mod.pilot.better_cdu.example;
 
+import mod.pilot.better_cdu.data.FoliageRuleset;
 import mod.pilot.better_cdu.data.LiveFoliageArea;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -35,48 +36,44 @@ public class SimpleFoliageGoal extends Goal {
      * @param reeval
      * @return
      */
-    public static SimpleFoliageGoal sphere(Entity e, int delay, int x, int y, int z, int radius, double chance, int reeval){
-        return new SimpleFoliageGoal(e, delay, x, y, z, radius, chance, reeval, true);
+    public static SimpleFoliageGoal sphere(Entity e, FoliageRuleset ruleset, int delay, int x, int y, int z, int radius, double chance, int reeval){
+        return new SimpleFoliageGoal(e, ruleset, delay, x, y, z, radius, chance, reeval, true);
     }
-    public static SimpleFoliageGoal sphere(Entity e, int delay, int radius, double chance, int reeval){
+    public static SimpleFoliageGoal sphere(Entity e, FoliageRuleset ruleset, int delay, int radius, double chance, int reeval){
         Vec3 pos = e.position();
-        return new SimpleFoliageGoal(e, delay, (int)pos.x, (int)pos.y, (int)pos.z, radius, chance, reeval, true);
+        return new SimpleFoliageGoal(e, ruleset, delay, (int)pos.x, (int)pos.y, (int)pos.z, radius, chance, reeval, true);
     }
-    public static SimpleFoliageGoal square(Entity e, int delay, int x, int y, int z, int radius, double chance, int reeval){
-        return new SimpleFoliageGoal(e, delay, x, y, z, radius, chance, reeval, false);
+    public static SimpleFoliageGoal square(Entity e, FoliageRuleset ruleset, int delay, int x, int y, int z, int radius, double chance, int reeval){
+        return new SimpleFoliageGoal(e, ruleset, delay, x, y, z, radius, chance, reeval, false);
     }
-    public static SimpleFoliageGoal square(Entity e, int delay, int radius, double chance, int reeval){
+    public static SimpleFoliageGoal square(Entity e, FoliageRuleset ruleset, int delay, int radius, double chance, int reeval){
         Vec3 pos = e.position();
-        return new SimpleFoliageGoal(e, delay, (int)pos.x, (int)pos.y, (int)pos.z, radius, chance, reeval, false);
+        return new SimpleFoliageGoal(e, ruleset, delay, (int)pos.x, (int)pos.y, (int)pos.z, radius, chance, reeval, false);
     }
-    public static SimpleFoliageGoal rectangle(Entity e, int delay, int x, int y, int z, int radius, double chance, int reeval){
-        return new SimpleFoliageGoal(e, delay, x, y, z, radius, chance, reeval, false);
+    public static SimpleFoliageGoal rectangle(Entity e, FoliageRuleset ruleset, int delay, int x, int y, int z, int radius, double chance, int reeval){
+        return new SimpleFoliageGoal(e, ruleset, delay, x, y, z, radius, chance, reeval, false);
     }
-    public static SimpleFoliageGoal rectangle(Entity e, int delay, int radiusX, int radiusY, int radiusZ, double chance, int reeval){
+    public static SimpleFoliageGoal rectangle(Entity e, FoliageRuleset ruleset, int delay, int radiusX, int radiusY, int radiusZ, double chance, int reeval){
         Vec3 pos = e.position();
-        return new SimpleFoliageGoal(e, delay, (int)pos.x, (int)pos.y, (int)pos.z, radiusX, radiusY, radiusZ, chance, reeval);
+        return new SimpleFoliageGoal(e, ruleset, delay, (int)pos.x, (int)pos.y, (int)pos.z, radiusX, radiusY, radiusZ, chance, reeval);
     }
 
-    private SimpleFoliageGoal(Entity e, int delay, int x, int y, int z, int radius, double chance, int reeval, boolean sphere){
+    private SimpleFoliageGoal(Entity e, FoliageRuleset ruleset, int delay, int x, int y, int z, int radius, double chance, int reeval, boolean sphere){
         owner = e;
         this.delay = delay;
-        area = new LiveFoliageArea(e.level(), x, y, z, radius, chance, reeval, sphere);
+        area = new LiveFoliageArea(e.level(), ruleset, x, y, z, radius, chance, reeval, sphere);
     }
-    private SimpleFoliageGoal(Entity e, int delay, int x, int y, int z, int radiusX, int radiusY, int radiusZ, double chance, int reeval){
+    private SimpleFoliageGoal(Entity e, FoliageRuleset ruleset, int delay, int x, int y, int z, int radiusX, int radiusY, int radiusZ, double chance, int reeval){
         owner = e;
         this.delay = delay;
-        area = new LiveFoliageArea(e.level(), x, y, z, radiusX, radiusY, radiusZ, chance, reeval);
+        area = new LiveFoliageArea(e.level(), ruleset, x, y, z, radiusX, radiusY, radiusZ, chance, reeval);
     }
 
     @Override
     public boolean canUse() {return owner.tickCount % delay == 0;}
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
-    @Override
-    public void tick() {
-        System.out.println("wahohhoh");
-        area.tick();
-    }
+    @Override public void tick() {area.tick();}
 
     public void updateLevel(boolean replaceSeed){updateLevel(owner.level(), replaceSeed);}
     public void updateLevel(Level level, boolean replaceSeed){

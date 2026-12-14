@@ -1,5 +1,6 @@
 package mod.pilot.better_cdu.data;
 
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
@@ -7,8 +8,49 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
 /**Holds a list of blocks and their converted counterparts in a convenient place.*/
 public class ConversionRuleset {
+    public static class Manager{
+        static int cursor = 0;
+        public static ConversionRuleset[] rulesets = new ConversionRuleset[0];
+        public static @Nullable ConversionRuleset find(String name){
+            for (ConversionRuleset ruleset : rulesets){
+                if (ruleset.name.equals(name)) return ruleset;
+            }
+            return null;
+        }
+        public static int indexOf(String name){
+            for (int i = 0; i < rulesets.length; i++) if (rulesets[i].name.equals(name)) return i;
+            return -1;
+        }
+
+        public static void add(ConversionRuleset ruleset){
+            if (cursor > 0){
+                int i = indexOf(ruleset.name);
+                if (i > -1){
+                    rulesets[i] = merge(ruleset, rulesets[i]);
+                }
+            }
+            else {
+                if (cursor == rulesets.length) {
+                    ConversionRuleset[] newArray = new ConversionRuleset[cursor + 1];
+                    System.arraycopy(rulesets, 0, newArray, 0, cursor);
+                    rulesets = newArray;
+                }
+                rulesets[cursor++] = ruleset;
+            }
+        }
+        public static void remove(int index){
+            if (index < 0 || index >= cursor) return;
+            System.arraycopy(rulesets, index + 1, rulesets, index, (cursor - index));
+            cursor--;
+        }
+    }
+
     /**
      * Creates a new ruleset from the supplied values.
      * Will throw a warning message if the {@code blocks} does not have the same length as {@code blockStates}
@@ -25,6 +67,78 @@ public class ConversionRuleset {
         if (count != blockStates.length){
             System.err.println("[RULESET] WARNING! Created a ruleset with an INCONSISTENT amount of conversions! This may cause an error to be thrown. Values: " + this);
         }
+    }
+
+    /**
+     * Parses the supplied list of string values into a usable {@link ConversionRuleset}
+     * @param values the list of strings (typically retrieved from config)
+     * @param rulesetName the name to assign to the ruleset
+     * @return the newly created {@link ConversionRuleset} parsed from the values
+     */
+    public static ConversionRuleset parseAllFromStringList(List<? extends String> values, String rulesetName){
+        System.out.println("[CONVERSION HANDLER] Parsing all values from config...");
+
+        int expected = values.size(); //How many values we EXPECT to parse...
+        //Initializing our arrays...
+        ConversionRuleset.BlockLike<?>[] blocksByID_delta = new ConversionRuleset.BlockLike[expected]; /**/
+        BlockState[] converted_delta = new BlockState[expected]; /**/
+        int index = -1; //Assigning an index (this will be used to figure out how many values were properly parsed)
+        for (String string : values) {
+            //Cycle through the values and check for the | regex
+            if (string.contains("|")) {
+                //then split on that regex
+                String[] split = string.split("\\|");
+                ResourceLocation converted = ResourceLocation.tryParse(split[1]);
+                //^^ try to parse the 2nd half into a usable resource location
+                if (converted != null) {
+                    ConversionRuleset.BlockLike<?> bLike = parseBlockLikeFromString(split[0]);
+
+                    //Grab our resultant blockstate and validate that everything else is a-okay
+                    Optional<Holder.Reference<Block>> optConv = ForgeRegistries.BLOCKS.getDelegate(converted);
+                    if (bLike == null || optConv.isEmpty()) System.err.println("[CONVERSION HANDLER] FAILED TO PARSE NECESSARY DATA FROM [" + string + "]");
+                    else{
+                        //if everything's chill, put our parsed values into the array and continue
+                        index++;
+                        blocksByID_delta[index] = bLike;
+                        converted_delta[index] = optConv.get().get().defaultBlockState();
+                    }
+                } else System.err.println("[CONVERSION HANDLER] FAILED TO PARSE END RESULT: " + split[1]);
+            } else System.err.println("[CONVERSION HANDLER] INVALID VALUE FOR PARSING: " + string);
+        }
+        int count; //How many ACTUALLY got parsed (pretty sure this is just for the println lines but like it's not needed...)
+        ConversionRuleset.BlockLike<?>[] blocks = new ConversionRuleset.BlockLike<?>[(count = ++index)];
+        BlockState[] converted = new BlockState[index];
+        //Shave off any dead space from any failed parses (could be improved with an if-statement but meh.)
+        System.arraycopy(blocksByID_delta, 0, blocks, 0, index);
+        System.arraycopy(converted_delta, 0, converted, 0, index);
+
+        System.out.println("[CONVERSION HANDLER] Parsed [" + count + "] values out of an expected total of [" + expected + "]");
+        System.out.println("[CONVERSION HANDLER] blocks " + Arrays.toString(blocks) + ", converted " + Arrays.toString(converted));
+        return new ConversionRuleset(blocks, converted, rulesetName);
+    }
+
+    /**Merges the two supplied {@link ConversionRuleset}s into one.
+     * The result adopts the name from the first argument
+     * @param priority the first ruleset to merge. Its values are transferred to the same index in the final result.
+     *                 Additionally, the final ruleset name of the result is the same as the name for this argument.
+     * @param c1 the second ruleset to merge. Its values are offset and put at the end of the new ruleset.
+     * @return a new {@link ConversionRuleset} with both of their fields merged into one.
+     * The result copies the name of the first argument
+     */
+    public static ConversionRuleset merge(ConversionRuleset priority, @Nullable ConversionRuleset c1){
+        if (c1 == null) return priority;
+
+        String priorityName = priority.name;
+        int newSize = priority.count + c1.count;
+
+        BlockLike<?>[] mergedBlocks = new BlockLike[newSize];
+        BlockState[] mergedConverted = new BlockState[newSize];
+        System.arraycopy(priority.blocks, 0, mergedBlocks, 0, priority.count);
+        System.arraycopy(priority.converted, 0, mergedConverted, 0, priority.count);
+        System.arraycopy(c1.blocks, 0, mergedBlocks, priority.count, (newSize - priority.count));
+        System.arraycopy(c1.converted, 0, mergedConverted, priority.count, (newSize - priority.count));
+
+        return new ConversionRuleset(mergedBlocks, mergedConverted, priorityName);
     }
 
     /**Name of the ruleset.*/
@@ -97,26 +211,24 @@ public class ConversionRuleset {
     }
     /**Subclass of {@link ConversionRuleset.BlockLike}, holds a set of blocks.
      * <p>Note that the base {@link ConversionRuleset.BlockLike#element} is always {@code null}.*/
-    public static class BlockSet extends BlockLike<Block>{
-        public BlockSet(Block ... elements) {
+    public static class BlockSet extends BlockLike<BlockLike<?>>{
+        public BlockSet(BlockLike<?> ... elements) {
             super(null);
             this.elements = elements;
         }
 
         /**An array of all valid elements to compare against the {@link ConversionRuleset.BlockLike#compare(Block)} argument.
          * <p>Note that the base {@link ConversionRuleset.BlockLike#element} is always {@code null}.</p>*/
-        public Block[] elements;
+        public BlockLike<?>[] elements;
         @Override boolean compare(Block b) {
-            for (Block b1 : elements) if (b.equals(b1)) return true;
+            for (BlockLike<?> b1 : elements) if (b1.compare(b)) return true;
             return false;
         }
 
         @Override public String toString() {
             StringBuilder builder = new StringBuilder("BlockSet[");
-            for (Block b : elements){
-                ResourceLocation resource = ForgeRegistries.BLOCKS.getKey(b);
-                builder.append(resource != null ? resource : "{INVALID}")
-                        .append(", ");
+            for (BlockLike<?> b : elements){
+                builder.append(b).append(", ");
             }
             builder.setLength(builder.length() - 2);
             builder.append("]");
@@ -124,9 +236,50 @@ public class ConversionRuleset {
         }
     }
 
+    public static @Nullable BlockLike<?> parseBlockLikeFromString(String s){
+        //If our 'base' string is wrapped in between paratheses, this means it's a BlockSet
+        if (s.startsWith("(") && s.endsWith(")")){
+            int length = s.length();
+            s = s.substring(1, length - 1);
+            String[] bSetStrings = s.split(", ");
+
+            BlockLike<?>[] parsedBlocks = new BlockLike[bSetStrings.length];
+            int valid = 0;
+            for (String bSetString : bSetStrings) {
+                BlockLike<?> result = ConversionRuleset.parseBlockLikeFromString(bSetString);
+                if (result != null) parsedBlocks[valid++] = result;
+            }
+            //Shortening the array to only be as large as all valid parsed entries, to avoid dead space
+            BlockLike<?>[] delta = new BlockLike[valid];
+            System.arraycopy(parsedBlocks, 0, delta, 0, valid);
+            return new ConversionRuleset.BlockSet(delta);
+        }
+        //If our string starts with #, then it is a tag-- parse as so.
+        // (Note that this wont raise an error if the tag doesn't exist)
+        else if (s.startsWith("#")){
+            ResourceLocation resource = ResourceLocation.tryParse(s.substring(1));
+            TagKey<Block> tag;
+            if (resource != null){
+                tag = TagKey.create(ForgeRegistries.BLOCKS.getRegistryKey(), resource);
+                return new ConversionRuleset.BlockTag(tag);
+            }
+        }
+        //If it's neither, assume it's just a single block
+        else{
+            ResourceLocation resource = ResourceLocation.tryParse(s);
+            if (resource != null) {
+                Optional<Holder.Reference<Block>> opt = ForgeRegistries.BLOCKS.getDelegate(resource);
+                if (opt.isPresent()){
+                    return new ConversionRuleset.SingletonBlock(opt.get().get());
+                }
+            }
+        }
+        return null;
+    }
+
     @Override
     public String toString() {
-        StringBuilder builder = new StringBuilder("ConversionRuleset{");
+        StringBuilder builder = new StringBuilder("ConversionRuleset(\"" + name + "\"){");
         builder.append(count).append("}[");
         int countB = blocks.length, countC = converted.length;
         for (int i = 0; i < count; i++){
