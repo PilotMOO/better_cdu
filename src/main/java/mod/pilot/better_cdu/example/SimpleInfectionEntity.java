@@ -30,7 +30,7 @@ public class SimpleInfectionEntity extends Mob {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(1, cArea = SimpleAreaConversionGoal.sphere(
-                this, ConversionRuleset.Manager.find("server_config"), 100, 5, 0.1d, 10
+                this, ConversionRuleset.loose("server_config"), 100, 5, 0.1d, 10
         ));
         goalSelector.addGoal(1, fArea = SimpleFoliageGoal.square(
                 this, FoliageRuleset.DEFAULT_FOLIAGE, 150, 6, 0.1d, 10

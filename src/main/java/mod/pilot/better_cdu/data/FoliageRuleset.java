@@ -1,12 +1,30 @@
 package mod.pilot.better_cdu.data;
 
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Random;
 
 /**Holds a list of weighted randomized entries of valid foliage to be placed by {@link LiveFoliageArea}.*/
 public class FoliageRuleset {
+    //Eventually it would be nice to set up a json system for this as well, but whatever.
+    /**A hardcoded option to register foliage. Once the system is expanded to optionally use more than 1 foliage ruleset,
+     * this method might be removed.*/
+    public static void registerAllNativeFoliage(){
+        FoliageRuleset.DEFAULT_FOLIAGE.GROUND_STATES.add(Blocks.ACACIA_PRESSURE_PLATE.defaultBlockState(), 20);
+        FoliageRuleset.DEFAULT_FOLIAGE.GROUND_STATES.add(Blocks.WARPED_PRESSURE_PLATE.defaultBlockState(), 1);
+
+        FoliageRuleset.DEFAULT_FOLIAGE.WATER_GROUND_STATES.add(Blocks.RAIL.defaultBlockState(), 2);
+        FoliageRuleset.DEFAULT_FOLIAGE.WATER_GROUND_STATES.add(Blocks.POWERED_RAIL.defaultBlockState(), 1);
+
+        FoliageRuleset.DEFAULT_FOLIAGE.WALL_STATES.add(Blocks.LADDER.defaultBlockState(), 4);
+        FoliageRuleset.DEFAULT_FOLIAGE.WATER_WALL_STATES.add(Blocks.BIRCH_WALL_SIGN.defaultBlockState(), 4);
+
+        FoliageRuleset.DEFAULT_FOLIAGE.CEILING_STATES.add(Blocks.CAVE_VINES_PLANT.defaultBlockState(), 1);
+        FoliageRuleset.DEFAULT_FOLIAGE.WATER_CEILING_STATES.add(Blocks.LANTERN.defaultBlockState(), 1);
+    }
+
     /**The density of the foliage placed by {@link LiveFoliageArea}, as assigned by the config. Used in determining the foliage seed.*/
     public static int FOLIAGE_DENSITY;
 
@@ -19,9 +37,8 @@ public class FoliageRuleset {
      * @param seed the world seed
      * @return {@code true} if this place is valid to place foliage according to the foliage seed
      */
-    public static boolean checkFoliageSeed(int x, int y, int z, long seed){
-        long x1 = x, y1 = y, z1 = z;
-        long and = (x1*x1 + y1*y1 + z1*z1) & (seed);
+    public static boolean checkFoliageSeed(long x, long y, long z, long seed){
+        long and = (x*x + y*y + z*z) & (seed);
         return and % 101 <= FOLIAGE_DENSITY;
     }
 

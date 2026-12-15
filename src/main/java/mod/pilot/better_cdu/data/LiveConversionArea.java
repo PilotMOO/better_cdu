@@ -16,7 +16,7 @@ import java.util.Arrays;
 import static mod.pilot.better_cdu.Better_cdu.parseLongToBinary;
 
 public class LiveConversionArea {
-    public LiveConversionArea(Level level, ConversionRuleset ruleset, int x, int y, int z,
+    public LiveConversionArea(Level level, ConversionRuleset.LooseReference ruleset, int x, int y, int z,
                               int radius, double chance, int reeval,
                               boolean sphere){
         this.level = level; this.random = level.random; //Set level variables
@@ -56,7 +56,7 @@ public class LiveConversionArea {
         booleanCache = new long[((diameter * diameter * diameter) / 64) + 1];
         preEval = true; //Set the preEval flag so we can properly fill the cache first cycle
     }
-    public LiveConversionArea(Level level, ConversionRuleset ruleset, int x, int y, int z,
+    public LiveConversionArea(Level level, ConversionRuleset.LooseReference ruleset, int x, int y, int z,
                               int radiusX, int radiusY, int radiusZ,
                               double chance, int reeval){
         this.level = level; random = level.random; //Set level variables
@@ -108,7 +108,7 @@ public class LiveConversionArea {
 
     public RandomSource random;
 
-    public ConversionRuleset ruleset;
+    public ConversionRuleset.LooseReference ruleset;
 
     public Level level;
     public LevelChunk activeChunk;
@@ -377,15 +377,21 @@ public class LiveConversionArea {
     public boolean isBlockConvertible(int relX, int relY, int relZ){
         BlockState bState = activeSection.getBlockState(relX, relY, relZ);
         if (bState.isAir()) return false;
-        else return ruleset.hasConvertedForm(bState.getBlock());
+        else {
+            ConversionRuleset ruleset1 = ruleset.get();
+            if (ruleset1 == null) return false;
+            return ruleset1.hasConvertedForm(bState.getBlock());
+        }
     }
     public void convertBlock(int worldX, int worldY, int worldZ){
         int relX = toChunkContext(worldX),
                 relY = toChunkContext(worldY),
                 relZ = toChunkContext(worldZ);
         Block block = activeSection.getBlockState(relX, relY, relZ).getBlock();
-        BlockState bState = ruleset.getConverted(block);
-        if (bState != null) {
+        BlockState bState;
+
+        ConversionRuleset ruleset1 = ruleset.get();
+        if (ruleset1 != null && (bState = ruleset1.getConverted(block)) != null) {
             BlockPos pos;
             level.setBlock(pos = new BlockPos(worldX, worldY, worldZ), bState, 3);
             level.setBlocksDirty(pos, bState, bState);

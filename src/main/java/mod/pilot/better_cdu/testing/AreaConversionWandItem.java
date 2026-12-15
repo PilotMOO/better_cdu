@@ -25,13 +25,13 @@ public class AreaConversionWandItem extends Item {
         Level level = context.getLevel();
         if (!level.isClientSide) {
             BlockPos bPos = context.getClickedPos().relative(context.getClickedFace());
-            ConversionRuleset ruleset = null;
+            ConversionRuleset.LooseReference ruleset;
             area = new LiveConversionArea(level,
-                    ruleset = ConversionRuleset.Manager.find("server_config"),
+                    ruleset = ConversionRuleset.loose("server_config"),
                     bPos.getX(), bPos.getY(), bPos.getZ(),
                     5, 1, 5, true);
             area.tick();
-            System.out.println("Shit the fuck up " + ruleset);
+            System.out.println("Shit the fuck up " + ruleset.get());
         }
         return super.useOn(context);
     }

@@ -8,27 +8,29 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 public class ConversionJsonReloadListener extends SimpleJsonResourceReloadListener {
-
     public ConversionJsonReloadListener(String modID) {
         super(new Gson(), modID + "_conversion_rulesets");
     }
 
+    public static List<? extends String> configValue;
     @Override
     protected void apply(@NotNull Map<ResourceLocation, JsonElement> jsons,
                          @NotNull ResourceManager resourceManager,
                          @NotNull ProfilerFiller profiler) {
-        System.out.println("eugh");
+        ConversionRuleset.Manager.clearAndStepIteration();
+        ConversionRuleset.Manager.add(ConversionRuleset.parseAllFromStringList(configValue, "server_config"));
+
         for (JsonElement element : jsons.values()){
             JsonObject jFile = element.getAsJsonObject();
 

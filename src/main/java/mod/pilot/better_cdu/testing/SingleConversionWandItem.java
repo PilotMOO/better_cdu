@@ -21,7 +21,7 @@ public class SingleConversionWandItem extends Item {
             System.out.println("FUCK you");
             BlockPos bPos = context.getClickedPos();
             LiveConversionArea area = new LiveConversionArea(level,
-                    ConversionRuleset.Manager.find("server_config"),
+                    ConversionRuleset.loose("server_config"),
                     bPos.getX(), bPos.getY(), bPos.getZ(),
                     1, 1d, -1, false);
             area.tick();

@@ -15,6 +15,15 @@ import java.util.Optional;
 /**Holds a list of blocks and their converted counterparts in a convenient place.*/
 public class ConversionRuleset {
     public static class Manager{
+        public static void clearAndStepIteration(){
+            clean();
+            iteration++;
+        }
+
+        public static void clean(){rulesets = new ConversionRuleset[cursor = 0];}
+        static int iteration = 0;
+        public static int currentIteration(){return iteration;}
+
         static int cursor = 0;
         public static ConversionRuleset[] rulesets = new ConversionRuleset[0];
         public static @Nullable ConversionRuleset find(String name){
@@ -48,6 +57,33 @@ public class ConversionRuleset {
             if (index < 0 || index >= cursor) return;
             System.arraycopy(rulesets, index + 1, rulesets, index, (cursor - index));
             cursor--;
+        }
+    }
+
+    public static LooseReference loose(String name){
+        return new LooseReference(name);
+    }
+    /**A lazy and loose reference to a given ruleset (by name), stable between conversion reloads.*/
+    public static class LooseReference {
+        public LooseReference(String name){
+            this.rulesetName = name;
+            this.lastIteration = -1;
+        }
+        public String rulesetName;
+        public int lastIteration;
+
+        @Nullable protected ConversionRuleset ruleset;
+        public @Nullable ConversionRuleset get(){
+            if (Manager.iteration != lastIteration || ruleset == null){
+                lastIteration = Manager.iteration;
+                ruleset = Manager.find(rulesetName);
+            }
+            return ruleset;
+        }
+        public boolean validateReference(){
+            lastIteration = Manager.iteration;
+            ruleset = Manager.find(rulesetName);
+            return ruleset != null;
         }
     }
 
@@ -285,26 +321,7 @@ public class ConversionRuleset {
         for (int i = 0; i < count; i++){
             if (i != 0) builder.append(", ");
             String block = "{EMPTY}"; String state = "{EMPTY}";
-            if (i < countB) {
-                Object b = blocks[i].element;
-                if (b instanceof Block b1) {
-                    ResourceLocation rL = ForgeRegistries.BLOCKS.getKey(b1);
-                    if (rL != null) block = rL.toString();
-                }
-                else if (b instanceof TagKey<?> tag){
-                    block = tag.toString();
-                }
-                else if (b instanceof Block[] bs){
-                    StringBuilder nested = new StringBuilder();
-                    for (Block b1 : bs){
-                        ResourceLocation rL = ForgeRegistries.BLOCKS.getKey(b1);
-                        nested.append(rL != null ? rL.toString() : "{INVALID VALUE}")
-                                .append(", ");
-                    }
-                    if (bs.length > 1) nested.setLength(nested.length() - 2);
-                    block = nested.toString();
-                }
-            }
+            if (i < countB) block = blocks[i].toString();
             if (i < countC){
                 ResourceLocation rL = ForgeRegistries.BLOCKS.getKey(converted[i].getBlock());
                 if (rL != null) state = rL.toString();
