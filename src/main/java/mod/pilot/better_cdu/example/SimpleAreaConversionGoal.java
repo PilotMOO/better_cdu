@@ -53,10 +53,7 @@ public class SimpleAreaConversionGoal extends Goal {
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
     @Override
-    public void tick() {
-        System.out.println("wahohhh");
-        area.tick();
-    }
+    public void tick() {area.tick();}
 
     public void updateLevel(){updateLevel(owner.level());}
     public void updateLevel(Level level){

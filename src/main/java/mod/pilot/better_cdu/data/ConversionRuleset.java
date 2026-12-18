@@ -7,36 +7,73 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-/**Holds a list of blocks and their converted counterparts in a convenient place.*/
+/**Holds a list of blocks and their converted counterparts in a convenient place.
+ * Not to be confused with {@link FoliageRuleset}.
+ * <p>See: {@link ConversionJsonReloadListener}</p>*/
 public class ConversionRuleset {
+    private static final Logger log = LoggerFactory.getLogger(ConversionRuleset.class);
+
+    /**Manager class to hold all registered rulesets
+     * and help ensure that all {@link LooseReference}s are properly up to date whenever a json reload fires.
+     * <p>See: {@link LooseReference}, {@link ConversionJsonReloadListener}</p>*/
     public static class Manager{
+
+
+        /**Clears out the current array of rulesets and step the iteration counter to keep track of reloads
+         *<P>Should ONLY be invoked whenever a json reload occurs, or else all loose references will return null
+         *due to an empy array and no valid matches</P>*/
         public static void clearAndStepIteration(){
             clean();
             iteration++;
         }
 
-        public static void clean(){rulesets = new ConversionRuleset[cursor = 0];}
+        /**Helper method to clear out the array of rulesets for json reloads*/
+        public static void clean(){
+            cursor = 0;
+            Arrays.fill(rulesets, null);
+        }
+        /**A package-private variable keeping rough track of the current json reload iteration.
+         * Used solely by {@link LooseReference}s to lazily refresh their references as needed.
+         * <p>See: {@link Manager#currentIteration()}, {@link LooseReference}</p>*/
         static int iteration = 0;
+        /**Retrieves the value of the package-private {@link Manager#iteration} variable.
+         * Keeps rough track of the current json reload iteration
+         * @return the current json reload iteration, used mainly by {@link LooseReference}s to ensure accurate references*/
         public static int currentIteration(){return iteration;}
 
+        /**Next valid empty index in the {@link Manager#rulesets} array. Is also effectively the amount of entries of the array.
+         * <p>Package-private.</p>*/
         static int cursor = 0;
+        /**All of the currently searchable rulesets. This array is cleared frequently whenever the conversion jsons reload.
+         * <p>See: {@link ConversionJsonReloadListener}, {@link Manager#find(String)}</p>*/
         public static ConversionRuleset[] rulesets = new ConversionRuleset[0];
+
+        /** Retrieves the ruleset with a matching name, or {@code null} if not present
+         * @param name the name of the ruleset to search for
+         * @return the ruleset with a matching name*/
         public static @Nullable ConversionRuleset find(String name){
-            for (ConversionRuleset ruleset : rulesets){
-                if (ruleset.name.equals(name)) return ruleset;
-            }
+            for (ConversionRuleset ruleset : rulesets) if (ruleset.name.equals(name)) return ruleset;
             return null;
         }
+
+        /**Returns the numerical index of the ruleset with the supplied name, or {@code -1} if not present
+         * @param name the name of the ruleset to search for
+         * @return the numerical index of the ruleset with the supplied name, or {@code -1} if not present
+         */
         public static int indexOf(String name){
             for (int i = 0; i < rulesets.length; i++) if (rulesets[i].name.equals(name)) return i;
             return -1;
         }
 
+        /**Adds the supplied ruleset to the {@link Manager#rulesets} array, merging it with any rulesets with identical names if present
+         * @param ruleset the ruleset to add and possibly merge*/
         public static void add(ConversionRuleset ruleset){
             if (cursor > 0){
                 int i = indexOf(ruleset.name);
@@ -53,6 +90,9 @@ public class ConversionRuleset {
                 rulesets[cursor++] = ruleset;
             }
         }
+
+        /**Removes the ruleset at the supplied index, shifting all values above it down
+         * @param index the index to remove*/
         public static void remove(int index){
             if (index < 0 || index >= cursor) return;
             System.arraycopy(rulesets, index + 1, rulesets, index, (cursor - index));
@@ -60,19 +100,33 @@ public class ConversionRuleset {
         }
     }
 
+    /**Creates a loose, lazy reference to a named ruleset. Loose references are stable between json reloads
+     * <p>See: {@link LooseReference}, {@link ConversionJsonReloadListener}</p>
+     * @param name the name of the ruleset the resulting loose reference references
+     * @return a new {@link LooseReference} of the supplied named ruleset*/
     public static LooseReference loose(String name){
         return new LooseReference(name);
     }
-    /**A lazy and loose reference to a given ruleset (by name), stable between conversion reloads.*/
+    /**A loose, lazy reference to a given ruleset (by name), stable between conversion reloads.*/
     public static class LooseReference {
         public LooseReference(String name){
             this.rulesetName = name;
             this.lastIteration = -1;
         }
+        /**The name of the ruleset this reference points towards.*/
         public String rulesetName;
+        /**The last iteration this ruleset was updated.*/
         public int lastIteration;
 
+        /**The {@code @Nullable} ruleset instance, for lazy computation. Protected to prevent accidental direct access.
+         * <p>See: {@link LooseReference#get()}</p>*/
         @Nullable protected ConversionRuleset ruleset;
+
+        /**Returns the referenced ruleset this loose reference points towards, or {@code null} if this reference is invalid.
+         * Lazily computes the ruleset if null or last computation was during a previous json reload iteration
+         * <p>See: {@link ConversionJsonReloadListener}</p>
+         * @return the referenced ruleset this loose reference points towards, or {@code null} if this reference is invalid
+         */
         public @Nullable ConversionRuleset get(){
             if (Manager.iteration != lastIteration || ruleset == null){
                 lastIteration = Manager.iteration;
@@ -80,6 +134,9 @@ public class ConversionRuleset {
             }
             return ruleset;
         }
+
+        /**Forcibly validates the current reference, relocating the referenced ruleset and returning {@code true} if not null
+         * @return {@code true} if this loose reference is still valid, otherwise {@code false}*/
         public boolean validateReference(){
             lastIteration = Manager.iteration;
             ruleset = Manager.find(rulesetName);
@@ -87,21 +144,19 @@ public class ConversionRuleset {
         }
     }
 
-    /**
-     * Creates a new ruleset from the supplied values.
-     * Will throw a warning message if the {@code blocks} does not have the same length as {@code blockStates}
-     * @param blocks a list of all {@link ConversionRuleset.BlockLike}s that this ruleset has valid converted forms
-     *               Indexes are synced between it and {@code blockStates}, the same index in one will retrieve the associated index of the other.
-     * @param blockStates a list of all {@link BlockState}s of converted blocks this ruleset has
-     *                    Indexes are synced between it and {@code blockStates}, the same index in one will retrieve the associated index of the other.
-     * @param name the name of this ruleset, allows for it to be searched for and retrieved by name
-     */
+    /**Creates a new ruleset from the supplied values.
+     * Will throw a warning message if the {@code blocks} argument does not have the same length as {@code blockStates}
+     * @param blocks a list of all {@link ConversionRuleset.BlockLike}s that this ruleset has valid converted forms.
+     *               Indexes are synced between it and {@code blockStates}, the same index in one will retrieve the associated index of the other
+     * @param blockStates a list of all {@link BlockState}s of converted blocks this ruleset has.
+     *                    Indexes are synced between it and {@code blocks}, the same index in one will retrieve the associated index of the other
+     * @param name the name of this ruleset, allows for it to be searched for and retrieved by name*/
     public ConversionRuleset(BlockLike<?>[] blocks, BlockState[] blockStates, String name) {
         this.blocks = blocks; this.converted = blockStates;
         this.name = name;
         count = blocks.length;
         if (count != blockStates.length){
-            System.err.println("[RULESET] WARNING! Created a ruleset with an INCONSISTENT amount of conversions! This may cause an error to be thrown. Values: " + this);
+            log.warn("[RULESET] WARNING! Created a ruleset with an INCONSISTENT amount of conversions! This may cause an error to be thrown. Values: {}", this);
         }
     }
 
@@ -112,7 +167,7 @@ public class ConversionRuleset {
      * @return the newly created {@link ConversionRuleset} parsed from the values
      */
     public static ConversionRuleset parseAllFromStringList(List<? extends String> values, String rulesetName){
-        System.out.println("[CONVERSION HANDLER] Parsing all values from config...");
+        log.debug("[CONVERSION HANDLER] Parsing all values from config...");
 
         int expected = values.size(); //How many values we EXPECT to parse...
         //Initializing our arrays...
@@ -131,15 +186,16 @@ public class ConversionRuleset {
 
                     //Grab our resultant blockstate and validate that everything else is a-okay
                     Optional<Holder.Reference<Block>> optConv = ForgeRegistries.BLOCKS.getDelegate(converted);
-                    if (bLike == null || optConv.isEmpty()) System.err.println("[CONVERSION HANDLER] FAILED TO PARSE NECESSARY DATA FROM [" + string + "]");
+                    if (bLike == null || optConv.isEmpty())
+                        log.error("[CONVERSION HANDLER] FAILED TO PARSE NECESSARY DATA FROM [{}]", string);
                     else{
                         //if everything's chill, put our parsed values into the array and continue
                         index++;
                         blocksByID_delta[index] = bLike;
                         converted_delta[index] = optConv.get().get().defaultBlockState();
                     }
-                } else System.err.println("[CONVERSION HANDLER] FAILED TO PARSE END RESULT: " + split[1]);
-            } else System.err.println("[CONVERSION HANDLER] INVALID VALUE FOR PARSING: " + string);
+                } else log.error("[CONVERSION HANDLER] FAILED TO PARSE END RESULT: {}", split[1]);
+            } else log.error("[CONVERSION HANDLER] INVALID VALUE FOR PARSING: {}", string);
         }
         int count; //How many ACTUALLY got parsed (pretty sure this is just for the println lines but like it's not needed...)
         ConversionRuleset.BlockLike<?>[] blocks = new ConversionRuleset.BlockLike<?>[(count = ++index)];
@@ -148,19 +204,18 @@ public class ConversionRuleset {
         System.arraycopy(blocksByID_delta, 0, blocks, 0, index);
         System.arraycopy(converted_delta, 0, converted, 0, index);
 
-        System.out.println("[CONVERSION HANDLER] Parsed [" + count + "] values out of an expected total of [" + expected + "]");
-        System.out.println("[CONVERSION HANDLER] blocks " + Arrays.toString(blocks) + ", converted " + Arrays.toString(converted));
+        log.debug("[CONVERSION HANDLER] Parsed [{}] values out of an expected total of [{}]", count, expected);
+        log.debug("[CONVERSION HANDLER] blocks {}, converted {}", Arrays.toString(blocks), Arrays.toString(converted));
         return new ConversionRuleset(blocks, converted, rulesetName);
     }
 
-    /**Merges the two supplied {@link ConversionRuleset}s into one.
+    /**Merges the two supplied rulesets into one.
      * The result adopts the name from the first argument
      * @param priority the first ruleset to merge. Its values are transferred to the same index in the final result.
-     *                 Additionally, the final ruleset name of the result is the same as the name for this argument.
-     * @param c1 the second ruleset to merge. Its values are offset and put at the end of the new ruleset.
-     * @return a new {@link ConversionRuleset} with both of their fields merged into one.
-     * The result copies the name of the first argument
-     */
+     *                 Additionally, the final ruleset name of the result is the same as the name for this argument
+     * @param c1 the second ruleset to merge. Its values are offset and put at the end of the new ruleset
+     * @return a new ruleset with both of their fields merged into one.
+     * The result copies the name of the first argument*/
     public static ConversionRuleset merge(ConversionRuleset priority, @Nullable ConversionRuleset c1){
         if (c1 == null) return priority;
 
@@ -189,9 +244,9 @@ public class ConversionRuleset {
     public BlockState[] converted;
 
     /**
-     * Retrieves the converted blockstate for the given block
+     * Retrieves the converted blockstate for the given block, if present
      * @param block the block type to convert
-     * @return the converted blockstate
+     * @return the converted blockstate, if present
      */
     public @Nullable BlockState getConverted(Block block){
         for (int i = 0; i < count; i++){
@@ -272,6 +327,12 @@ public class ConversionRuleset {
         }
     }
 
+    /**Parses a new block-like from the supplied string. Syntax include:
+     * <p>"mod_id:block|mod_id:block" for a singleton block-like, holds a simple block to block conversion</p>
+     * "#mod_id:tag|mod_id:block" for a tag block-like, holds a reference to a block tag
+     * <p>"({entry1}, {entry2}, ..., {entryN})|mod_id:block" for a set blocklike, holds a list of valid block-like entries</p>
+     * @param s the string to parse a block-like from
+     * @return a new relevant block-like parsed from the string, or {@code null} if the string is invalid*/
     public static @Nullable BlockLike<?> parseBlockLikeFromString(String s){
         //If our 'base' string is wrapped in between paratheses, this means it's a BlockSet
         if (s.startsWith("(") && s.endsWith(")")){

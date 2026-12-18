@@ -6,9 +6,10 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Random;
 
-/**Holds a list of weighted randomized entries of valid foliage to be placed by {@link LiveFoliageArea}.*/
+/**Holds a list of weighted randomized entries of valid foliage to be placed by {@link LiveFoliageArea}.
+ * Not to be confused with {@link ConversionRuleset}.*/
 public class FoliageRuleset {
-    //Eventually it would be nice to set up a json system for this as well, but whatever.
+    //ToDo: Eventually set up a json system for this as well
     /**A hardcoded option to register foliage. Once the system is expanded to optionally use more than 1 foliage ruleset,
      * this method might be removed.*/
     public static void registerAllNativeFoliage(){
@@ -144,7 +145,7 @@ public class FoliageRuleset {
         public boolean isEmpty(){ return cursor <= 0; }
 
         /**Adds a new entry into the randomizer
-         * @param value the new valeue ({@link BlockState}) to add to the randomizer
+         * @param value the new value ({@link BlockState}) to add to the randomizer
          * @param weight the associated weight of the new value*/
         public void add(BlockState value, int weight){
             if (cursor >= values.length) expandArrays();
@@ -154,7 +155,8 @@ public class FoliageRuleset {
             cursor++;
         }
 
-        /**Shorthand; removes the supplied blockstate if present. See {@link WeightedBlockStateRandomizer#remove(int)}
+        /**Shorthand; removes the supplied blockstate if present
+         * <p>See {@link WeightedBlockStateRandomizer#remove(int)}</p>
          * @param obj the blockstate to remove*/
         public void remove(BlockState obj){remove(find(obj));}
 
@@ -162,9 +164,9 @@ public class FoliageRuleset {
          * @param index the index to remove. Will do nothing if out of bounds*/
         public void remove(int index){
             if (index < 0 || index >= cursor) return;
-            System.arraycopy(values, index, values, index, values.length - index);
+            System.arraycopy(values, index + 1, values, index, values.length - index);
             int weight = weights[index];
-            System.arraycopy(weights, index, weights, index, weights.length - index);
+            System.arraycopy(weights, index + 1, weights, index, weights.length - index);
             cursor--;
             cumulativeWeight -= weight;
         }
@@ -176,7 +178,7 @@ public class FoliageRuleset {
         }
 
         /**Internal method to expand all of the array sizes by one*/
-        public void expandArrays(){
+        void expandArrays(){
             BlockState[] newValues = new BlockState[values.length + 1];
             int[] newWeights = new int[values.length + 1];
             System.arraycopy(values, 0, newValues, 0, values.length);

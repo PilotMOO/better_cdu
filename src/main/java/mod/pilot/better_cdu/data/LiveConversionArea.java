@@ -16,6 +16,8 @@ import java.util.Arrays;
 import static mod.pilot.better_cdu.Better_cdu.parseLongToBinary;
 
 public class LiveConversionArea {
+    //ToDo: later, implement NBT saving for better performance when loading a world
+
     public LiveConversionArea(Level level, ConversionRuleset.LooseReference ruleset, int x, int y, int z,
                               int radius, double chance, int reeval,
                               boolean sphere){
@@ -387,7 +389,8 @@ public class LiveConversionArea {
         int relX = toChunkContext(worldX),
                 relY = toChunkContext(worldY),
                 relZ = toChunkContext(worldZ);
-        Block block = activeSection.getBlockState(relX, relY, relZ).getBlock();
+        BlockState oldState = activeSection.getBlockState(relX, relY, relZ);
+        Block block = oldState.getBlock();
         BlockState bState;
 
         ConversionRuleset ruleset1 = ruleset.get();
@@ -396,8 +399,11 @@ public class LiveConversionArea {
             level.setBlock(pos = new BlockPos(worldX, worldY, worldZ), bState, 3);
             level.setBlocksDirty(pos, bState, bState);
             //level.markAndNotifyBlock(temp, activeChunk, bState, bState, 3, 0);
+            additionalConversionEffects(pos, relX, relY, relZ, oldState, bState);
         }
     }
+
+    public void additionalConversionEffects(BlockPos bPos, int relX, int relY, int relZ, BlockState oldState, BlockState newState){}
 
     public static int toChunkContext(int coordinate){
         int remainder = coordinate % 16;

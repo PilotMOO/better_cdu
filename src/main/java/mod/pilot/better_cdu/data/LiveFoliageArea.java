@@ -20,10 +20,13 @@ public class LiveFoliageArea {
     public LiveFoliageArea(Level level, FoliageRuleset ruleset, int x, int y, int z,
                            int radius, double chance, int reeval,
                            boolean sphere){
-        this.level = level; this.random = level.random; //Set level variables
+        //Set level variables
+        this.level = level; this.random = level.random;
         MinecraftServer MC = level.getServer();
         if (MC != null) this.seed = MC.getWorldData().worldGenOptions().seed();
         else seed = -1;
+        /**/
+
         //maxWorld has +minWorld because dimT.height is zero-context
         // so if the minY is a negative value, it is equal to maxY - minY
         // (E.G. maxY for overworld is 320 but dimT.height() = 384
@@ -32,6 +35,7 @@ public class LiveFoliageArea {
         minWorld = dimT.minY();
         maxWorld = dimT.height() + minWorld;
         /**/
+
         //Set argument variables...
         this.x = x; this.y = y; this.z = z;
         this.radiusX = radius; this.radiusY = radius; this.radiusZ = radius;
@@ -62,10 +66,13 @@ public class LiveFoliageArea {
     public LiveFoliageArea(Level level, FoliageRuleset ruleset, int x, int y, int z,
                               int radiusX, int radiusY, int radiusZ,
                               double chance, int reeval){
-        this.level = level; random = level.random; //Set level variables
+        //Set level variables
+        this.level = level; random = level.random;
         MinecraftServer MC = level.getServer();
         if (MC != null) this.seed = MC.getWorldData().worldGenOptions().seed();
         else seed = -1;
+        /**/
+
         //maxWorld has +minWorld because dimT.height is zero-context
         // so if the minY is a negative value, it is equal to maxY - minY
         // (E.G. maxY for overworld is 320 but dimT.height() = 384
@@ -74,6 +81,7 @@ public class LiveFoliageArea {
         minWorld = dimT.minY();
         maxWorld = dimT.height() + minWorld;
         /**/
+
         //Set argument variables...
         this.x = x; this.y = y; this.z = z;
         this.radiusX = radiusX; this.radiusY = radiusY; this.radiusZ = radiusZ;
@@ -103,22 +111,41 @@ public class LiveFoliageArea {
         booleanCache = new long[((diameterX * diameterY * diameterZ) / 64) + 1];
         preEval = true; //Set the preEval flag so we can properly fill the cache first cycle
     }
+
+    /**The [XYZ] coordinates of the area's center.*/
     public int x, y, z;
+    /**The "minor" [XYZ] coordinate, the corner of the area with the lowest values.*/
     public int minorX, minorY, minorZ;
+    /**The radius of the area along the [XYZ] axis.*/
     public int radiusX, radiusY, radiusZ;
+    /**The probability of a given block being converted when ticked.*/
     public double chance;
 
+    /**If our area is a sphere or not.*/
     public boolean sphere;
 
+    /**The foliage ruleset this area follows.*/
     public FoliageRuleset ruleset;
 
+    /**A reference to the {@link #level}'s random source.*/
     public RandomSource random;
 
+    /**The level this area operates in*/
     public Level level;
+    /**The current chunk the area is viewing. A class variable instead of local one
+     * so we don't have to pass it around as an additional argument all the time.*/
     public LevelChunk activeChunk;
+    /**The numeric index of the {@link #activeSection} within the {@link #activeChunk}.*/
     public int activeSectionIndex;
+    /**The current chunk section the area is viewing. A class variable instead of a local one
+     * so we don't have to pass it around as an additional argument all of the time.*/
     public LevelChunkSection activeSection;
+    /**The world seed, used in determining the foliage seed. <p>See: {@link FoliageRuleset#checkFoliageSeed(long, long, long, long)}</p>*/
     public long seed;
+
+    /**Replaces the current level and dependant variables with a new level
+     * @param newLevel the new level to replace the old one with
+     * @param alsoResetSeed if to also replace the world seed*/
     public void replaceLevel(Level newLevel, boolean alsoResetSeed){
         this.level = newLevel;
         this.random = level.random;
@@ -130,6 +157,22 @@ public class LiveFoliageArea {
         MinecraftServer MC = level.getServer();
         if (alsoResetSeed && MC != null) this.seed = MC.getWorldData().worldGenOptions().seed();
     }
+
+    /**Readjusts the bounds of the area, optionally also replacing the level as well.
+     * Only used for rectangular bounds, see {@link #adjustBounds(int, int, int, int, boolean, boolean, boolean, Level)}
+     * for square and circular bounds
+     * @param x the new {@link #x} value
+     * @param y the new {@link #y} value
+     * @param z the new {@link #z} value
+     * @param radiusX the new {@link #radiusX} value
+     * @param radiusY the new {@link #radiusY} value
+     * @param radiusZ the new {@link #radiusZ} value
+     * @param alsoReplaceLevel if we should also replace the {@link #level} value
+     * @param replaceSeed if we should also-also replace the {@link #seed} value.
+     *                    Does nothing if {@code alsoReplaceLevel} is false
+     * @param level the new {@link #level} value, if {@code alsoReplaceLevel} is {@code true}.
+     * {@code Nullable} for when  {@code alsoReplaceLevel} is {@code false}
+     */
     public void adjustBounds(int x, int y, int z, int radiusX, int radiusY, int radiusZ,
                              boolean alsoReplaceLevel, boolean replaceSeed, @Nullable Level level){
         int oldX = this.x, oldY = this.y, oldZ = this.z;
@@ -155,6 +198,20 @@ public class LiveFoliageArea {
         booleanCache = new long[((diameterX * diameterY * diameterZ) / 64) + 1];
         preEval = true;
     }
+    /**Readjusts the bounds of the area, optionally also replacing the level as well.
+     * Only used for square and circular bounds, see {@link #adjustBounds(int, int, int, int, int, int, boolean, boolean, Level)}
+     * for rectangular bounds
+     * @param x the new {@link #x} value
+     * @param y the new {@link #y} value
+     * @param z the new {@link #z} value
+     * @param radius the new {@link #radiusX}, {@link #radiusY}, and {@link #radiusZ} values
+     * @param sphere the new {@link #sphere} value
+     * @param alsoReplaceLevel if we should also replace the {@link #level} value
+     * @param replaceSeed if we should also-also replace the {@link #seed} value.
+     *                    Does nothing if {@code alsoReplaceLevel} is false
+     * @param level the new {@link #level} value, if {@code alsoReplaceLevel} is {@code true}.
+     * {@code Nullable} for when  {@code alsoReplaceLevel} is {@code false}
+     */
     public void adjustBounds(int x, int y, int z, int radius, boolean sphere,
                              boolean alsoReplaceLevel, boolean replaceSeed, @Nullable Level level){
         int oldX = this.x, oldY = this.y, oldZ = this.z;

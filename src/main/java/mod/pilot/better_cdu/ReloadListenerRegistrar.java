@@ -9,7 +9,6 @@ import net.minecraftforge.fml.common.Mod;
 public class ReloadListenerRegistrar {
     @SubscribeEvent
     public static void onRegisterReloadListeners(AddReloadListenerEvent event) {
-        System.out.println("yipee");
         event.addListener(new ConversionJsonReloadListener(Better_cdu.MOD_ID));
     }
 }
